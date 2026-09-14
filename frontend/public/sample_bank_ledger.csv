@@ -1,0 +1,5 @@
+transaction_id,timestamp,source_account,target_upi_or_account,amount,currency,channel,ip_address,risk_flag
+TXN-902184,2026-09-14T09:12:04Z,AC-1042-VICTIM-A,xyz@bank,420000,INR,IMPS,103.21.144.92,Rapid Dispersal
+TXN-902185,2026-09-14T09:14:22Z,AC-1088-VICTIM-B,xyz@bank,110000,INR,UPI,103.21.144.92,Rapid Dispersal
+TXN-902188,2026-09-14T09:15:00Z,xyz@bank,AC-883920-MULE-1,350000,INR,NEFT,45.112.88.14,High Velocity
+TXN-902189,2026-09-14T09:16:30Z,xyz@bank,AC-992111-MULE-2,180000,INR,RTGS,185.220.101.5,Overseas IP
