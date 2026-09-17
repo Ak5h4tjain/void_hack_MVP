@@ -30,3 +30,8 @@ ENV/
 .DS_Store
 Thumbs.db
 *.log
+
+# Embedded Databases
+*.duckdb*
+*.db
+backend/data/

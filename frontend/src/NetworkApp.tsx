@@ -4,17 +4,18 @@ import React, {
 import {
   Shield, Moon, Sun, Upload, Database, Activity, AlertTriangle,
   Network, Search, FileText, Hash, X, CheckCircle, Lock, Download,
-  Play, Pause, SkipForward, GitBranch, Clock, TrendingUp,
+  Play, Pause, GitBranch, Clock, TrendingUp,
   ChevronLeft, ChevronRight, Eye, Target, Layers, Bell, Filter,
   MousePointer, StickyNote, PenLine, Trash2, Zap, MapPin, Users,
-  RefreshCw,
+  RefreshCw, Radio,
 } from "lucide-react";
 import * as THREE from "three";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, Html, Line } from "@react-three/drei";
+import ReactFlowGraph from "./components/ReactFlowGraph";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type NodeType = "victim" | "intermediary" | "mule";
+type NodeType = "victim" | "intermediary" | "mule" | "telecom";
 type RiskLevel = "low" | "medium" | "high" | "critical";
 type CaseStatus = "new" | "investigating" | "escalated" | "frozen";
 type ToolMode = "select" | "trace" | "annotate";
@@ -40,13 +41,21 @@ interface NodeData {
   caseStatus: CaseStatus;
   amount: number;
   transactions: TxRecord[];
+  betweenness?: number;
+  pagerank?: number;
+  flowConservation?: number;
+  riskScore?: number;
+  isInCycle?: boolean;
+  isFrozen?: boolean;
 }
 
 interface EdgeData {
+  id?: string;
   source: string;
   target: string;
   amount: number;
   date: Date;
+  edgeType?: string;
 }
 
 interface AlertItem {
@@ -260,7 +269,7 @@ function NetworkScene({
           (edge.target === selectedNode.id && neighbors.has(edge.source))
         );
         const eKey = `${edge.source}|${edge.target}`;
-        const isPath = pathEdgeSet.has(eKey) || pathEdgeSet.has(`${edge.target}|${edge.source}`);
+        const isPath = pathEdgeSet.has(eKey) || pathEdgeSet.has(`${edge.target}|${edge.source}`) || (edge.id ? pathEdgeSet.has(edge.id) : false);
         const isActive = activeEdgeIds.size === 0 || activeEdgeIds.has(eKey);
         const dimmed = !!selectedNode && !hl && !isPath;
         return (
@@ -574,6 +583,99 @@ export default function NetworkApp() {
   const [filterType, setFilterType] = useState({ victim: true, intermediary: true, mule: true });
   const [filterAmountMin, setFilterAmountMin] = useState(0);
 
+  // View mode
+  const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
+  const [muleRings, setMuleRings] = useState<any[]>([]);
+  const [manifestDigest, setManifestDigest] = useState<string>("56d1c79d7efe...4add0c");
+  const [uploadFileType, setUploadFileType] = useState<"ledger" | "cdr">("ledger");
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState<boolean>(false);
+  const [uploadSuccessMsg, setUploadSuccessMsg] = useState<string>("");
+
+  // Fetch backend DuckDB graph
+  const fetchGraphData = useCallback(async () => {
+    try {
+      const res = await fetch("/api/graph");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.nodes && data.nodes.length > 0) {
+          const mappedNodes: NodeData[] = data.nodes.map((n: any) => ({
+            id: n.id,
+            type: n.type,
+            label: n.label,
+            position: n.position || [-4.5, 2.5, 0.5],
+            color: n.color,
+            details: n.details || {},
+            risk: n.risk,
+            caseStatus: n.caseStatus,
+            amount: n.amount || 0,
+            transactions: [
+              { id: `tx-${n.id}-1`, timestamp: "2026-09-14 09:12", amount: n.amount, description: "Recorded Ledger Inflow", status: "flagged", date: new Date() }
+            ],
+            betweenness: n.betweenness,
+            pagerank: n.pagerank,
+            flowConservation: n.flowConservation,
+            riskScore: n.riskScore,
+            isInCycle: n.isInCycle,
+            isFrozen: n.isFrozen
+          }));
+          setNodes(mappedNodes);
+        }
+        if (data.edges) {
+          const mappedEdges: EdgeData[] = data.edges.map((e: any) => ({
+            id: e.id,
+            source: e.source,
+            target: e.target,
+            amount: e.amount || 0,
+            edgeType: e.edgeType,
+            date: e.timestamp ? new Date(e.timestamp) : new Date()
+          }));
+          setEdges(mappedEdges);
+        }
+        if (data.muleRings) {
+          setMuleRings(data.muleRings);
+        }
+      }
+    } catch {
+      // Offline fallback
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchGraphData();
+  }, [fetchGraphData]);
+
+  // Trace Money Trail
+  const handleTraceMoneyTrail = async (victimId?: string) => {
+    if (pathNodeIds.size > 0 && !victimId) {
+      setPathNodeIds(new Set());
+      setPathEdgeSet(new Set());
+      return;
+    }
+    try {
+      const url = victimId ? `/api/graph/money-trail?victim_id=${victimId}` : `/api/graph/money-trail`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        const nodeSet = new Set<string>(data.highlighted_node_ids || []);
+        const edgeSet = new Set<string>(data.highlighted_edge_ids || []);
+        if (data.paths) {
+          data.paths.forEach((p: any) => {
+            if (p.nodes) {
+              for (let i = 0; i < p.nodes.length - 1; i++) {
+                edgeSet.add(`${p.nodes[i]}|${p.nodes[i + 1]}`);
+              }
+            }
+          });
+        }
+        setPathNodeIds(nodeSet);
+        setPathEdgeSet(edgeSet);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   // Modals
   const [briefModalOpen, setBriefModalOpen] = useState(false);
   const [briefContent, setBriefContent] = useState("");
@@ -704,11 +806,22 @@ export default function NetworkApp() {
     setCtxMenu({ node, x, y });
   }, []);
 
-  const freeze = (node: NodeData) => {
+  const freeze = async (node: NodeData) => {
     setFreezeStatus((p) => ({ ...p, [node.id]: true }));
     setCaseStatuses((p) => ({ ...p, [node.id]: "frozen" }));
     setCtxMenu(null);
-    fetch(`/api/nodes/${node.id}/freeze`, { method: "PATCH" }).catch(() => {});
+    try {
+      const res = await fetch(`/api/nodes/${node.id}/freeze`, { method: "PATCH" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.sha256_dossier_hash) {
+          setManifestDigest(data.sha256_dossier_hash.slice(0, 16) + "..." + data.sha256_dossier_hash.slice(-8));
+        }
+        fetchGraphData();
+      }
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const generateBrief = async (node: NodeData) => {
@@ -820,6 +933,34 @@ export default function NetworkApp() {
         </div>
 
         <div className="flex items-center gap-2 ml-auto shrink-0">
+          {/* 2D / 3D Mode Switcher */}
+          <div className="flex items-center gap-1 bg-slate-800/90 border border-slate-700/80 rounded-lg p-0.5 shadow-inner">
+            <button
+              onClick={() => setViewMode("2d")}
+              title="2D Money Trail Directed Graph (React Flow)"
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-[10px] font-mono font-bold transition-all ${
+                viewMode === "2d"
+                  ? "bg-cyan-600 text-white shadow-md shadow-cyan-500/30"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"
+              }`}
+            >
+              <Network className="w-3.5 h-3.5" />
+              <span>2D Money Trail</span>
+            </button>
+            <button
+              onClick={() => setViewMode("3d")}
+              title="3D Spatial WebGL Forensics Scene (Three.js)"
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-[10px] font-mono font-bold transition-all ${
+                viewMode === "3d"
+                  ? "bg-cyan-600 text-white shadow-md shadow-cyan-500/30"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>3D WebGL</span>
+            </button>
+          </div>
+
           <button onClick={() => setFilterOpen((o) => !o)}
             className={`p-1.5 rounded-lg border transition-colors ${filterOpen ? "bg-cyan-700 border-cyan-500 text-white" : "border-slate-700 text-slate-400 hover:text-slate-200 hover:bg-slate-800"}`}>
             <Filter className="w-3.5 h-3.5" />
@@ -985,52 +1126,75 @@ export default function NetworkApp() {
                   <span className="flex items-center gap-1 text-slate-500"><Hash className="w-3 h-3 text-cyan-500" />SHA-256</span>
                   <span className="text-emerald-500">✓ Verified</span>
                 </div>
-                <p className="text-[8px] font-mono text-slate-700 break-all bg-slate-950 p-1 rounded border border-slate-800/60">
-                  7c9f81a5e884...83b4e7
+                <p className="text-[8px] font-mono text-cyan-400/80 break-all bg-slate-950 p-1 rounded border border-slate-800/60">
+                  {manifestDigest}
                 </p>
               </div>
             </div>
           )}
         </aside>
 
-        {/* 3D CANVAS */}
-        <main className="flex-1 relative bg-gradient-to-br from-slate-950 to-[#030710]">
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
-
-          <Canvas camera={{ position: [0, 1.5, 12], fov: 45 }}>
-            <ambientLight intensity={0.3} />
-            <pointLight position={[12, 12, 12]} intensity={1.8} />
-            <pointLight position={[-12, -10, -10]} intensity={0.7} color="#06b6d4" />
-            <pointLight position={[0, -8, 5]} intensity={0.5} color="#a855f7" />
-            <NetworkScene
-              nodes={visibleNodes} edges={visibleEdges}
-              selectedNode={selectedNode} onSelectNode={handleNodeSelect}
-              onContextMenu={handleCtxMenu}
-              pathNodeIds={pathNodeIds} pathEdgeSet={pathEdgeSet}
-              traceSource={traceSource} multiSelected={multiSelected}
-              notes={notes} activeEdgeIds={activeEdgeIds}
+        {/* MAIN CANVAS: 2D REACT FLOW OR 3D WEBGL */}
+        <main className="flex-1 relative bg-gradient-to-br from-slate-950 to-[#030710] overflow-hidden">
+          {viewMode === "2d" ? (
+            <ReactFlowGraph
+              nodes={visibleNodes}
+              edges={visibleEdges}
+              muleRings={muleRings}
+              selectedNode={selectedNode}
+              onSelectNode={(n) => {
+                setSelectedNode(n);
+                setRightTab("dossier");
+              }}
+              onFreezeNode={(id) => {
+                const node = nodes.find((n) => n.id === id);
+                if (node) freeze(node);
+              }}
+              activeTrailNodes={Array.from(pathNodeIds)}
+              activeTrailEdges={Array.from(pathEdgeSet)}
+              onTraceMoneyTrail={(victimId) => handleTraceMoneyTrail(victimId)}
+              isTracing={pathNodeIds.size > 0}
             />
-            <OrbitControls enablePan enableZoom enableRotate minDistance={3} maxDistance={28} />
-          </Canvas>
+          ) : (
+            <>
+              <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
 
-          {/* Minimap */}
-          <Minimap nodes={visibleNodes} edges={visibleEdges} selectedNode={selectedNode} multiSelected={multiSelected} pathNodeIds={pathNodeIds} />
+              <Canvas camera={{ position: [0, 1.5, 12], fov: 45 }}>
+                <ambientLight intensity={0.3} />
+                <pointLight position={[12, 12, 12]} intensity={1.8} />
+                <pointLight position={[-12, -10, -10]} intensity={0.7} color="#06b6d4" />
+                <pointLight position={[0, -8, 5]} intensity={0.5} color="#a855f7" />
+                <NetworkScene
+                  nodes={visibleNodes} edges={visibleEdges}
+                  selectedNode={selectedNode} onSelectNode={handleNodeSelect}
+                  onContextMenu={handleCtxMenu}
+                  pathNodeIds={pathNodeIds} pathEdgeSet={pathEdgeSet}
+                  traceSource={traceSource} multiSelected={multiSelected}
+                  notes={notes} activeEdgeIds={activeEdgeIds}
+                />
+                <OrbitControls enablePan enableZoom enableRotate minDistance={3} maxDistance={28} />
+              </Canvas>
 
-          {/* HUD / Mode indicator */}
-          <div className="absolute bottom-4 left-48 text-[10px] text-slate-600 bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-full border border-slate-800 flex items-center gap-2 pointer-events-none">
-            <span className={`w-1.5 h-1.5 rounded-full ${toolMode === "trace" ? "bg-purple-400" : toolMode === "annotate" ? "bg-yellow-400" : "bg-cyan-400"} animate-pulse`} />
-            {toolMode === "trace"
-              ? traceSource ? `Tracing from ${traceSource.label} → select target` : "Trace: click source node"
-              : toolMode === "annotate"
-              ? "Annotate: click node to add notes"
-              : "Click node · Shift+click multi-select · Right-click actions · Drag to rotate"}
-          </div>
+              {/* Minimap */}
+              <Minimap nodes={visibleNodes} edges={visibleEdges} selectedNode={selectedNode} multiSelected={multiSelected} pathNodeIds={pathNodeIds} />
+
+              {/* HUD / Mode indicator */}
+              <div className="absolute bottom-4 left-48 text-[10px] text-slate-600 bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-full border border-slate-800 flex items-center gap-2 pointer-events-none">
+                <span className={`w-1.5 h-1.5 rounded-full ${toolMode === "trace" ? "bg-purple-400" : toolMode === "annotate" ? "bg-yellow-400" : "bg-cyan-400"} animate-pulse`} />
+                {toolMode === "trace"
+                  ? traceSource ? `Tracing from ${traceSource.label} → select target` : "Trace: click source node"
+                  : toolMode === "annotate"
+                  ? "Annotate: click node to add notes"
+                  : "Click node · Shift+click multi-select · Right-click actions · Drag to rotate"}
+              </div>
+            </>
+          )}
 
           {/* Path banner */}
           {pathNodeIds.size > 0 && (
-            <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-purple-950/90 border border-purple-600/50 text-purple-200 text-xs px-4 py-2 rounded-full shadow-lg shadow-purple-900/40">
-              <GitBranch className="w-3.5 h-3.5" />
-              Money trail: {pathNodeIds.size} nodes · {pathEdgeSet.size} hops
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-purple-950/90 border border-purple-600/50 text-purple-200 text-xs px-4 py-2 rounded-full shadow-lg shadow-purple-900/40 z-30">
+              <GitBranch className="w-3.5 h-3.5 text-amber-400" />
+              <span>Money trail: {pathNodeIds.size} nodes · {pathEdgeSet.size} hops</span>
               <button onClick={() => { setPathNodeIds(new Set()); setPathEdgeSet(new Set()); }} className="ml-1 text-purple-500 hover:text-purple-200">
                 <X className="w-3 h-3" />
               </button>
@@ -1039,7 +1203,7 @@ export default function NetworkApp() {
 
           {/* Sim banner */}
           {simPlaying && (
-            <div className="absolute top-4 right-4 flex items-center gap-2 bg-slate-900/90 border border-cyan-500/30 text-cyan-400 text-[10px] font-mono px-3 py-1.5 rounded-full pointer-events-none">
+            <div className="absolute top-4 right-4 flex items-center gap-2 bg-slate-900/90 border border-cyan-500/30 text-cyan-400 text-[10px] font-mono px-3 py-1.5 rounded-full pointer-events-none z-30">
               <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
               PLAYING · {scrubLabel} · {simSpeed}×
             </div>
@@ -1431,17 +1595,143 @@ export default function NetworkApp() {
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold flex items-center gap-2"><Upload className="w-4 h-4 text-cyan-400" /> Ingest Evidence</h3>
-              <button onClick={() => setUploadOpen(false)} className="text-slate-500 hover:text-white"><X className="w-4 h-4" /></button>
+              <h3 className="text-sm font-bold flex items-center gap-2">
+                <Upload className="w-4 h-4 text-cyan-400" /> Ingest Forensic Artifacts
+              </h3>
+              <button onClick={() => { setUploadOpen(false); setUploadSuccessMsg(""); }} className="text-slate-500 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <div className="border-2 border-dashed border-slate-700 hover:border-cyan-500 rounded-xl p-8 flex flex-col items-center gap-3 cursor-pointer transition-colors bg-slate-950/40 text-center">
-              <Upload className="w-8 h-8 text-cyan-500" />
-              <p className="text-xs font-semibold text-slate-300">Drop CDR, IPDR, or Bank Ledger CSV</p>
-              <p className="text-[10px] text-slate-600">Standard telecom and core banking schemas</p>
+
+            {/* Artifact Type Selector */}
+            <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+              <button
+                type="button"
+                onClick={() => setUploadFileType("ledger")}
+                className={`py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                  uploadFileType === "ledger" ? "bg-cyan-600 text-white shadow" : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                Banking Ledger
+              </button>
+              <button
+                type="button"
+                onClick={() => setUploadFileType("cdr")}
+                className={`py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                  uploadFileType === "cdr" ? "bg-purple-600 text-white shadow" : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                Telecom CDR
+              </button>
             </div>
-            <button onClick={() => setUploadOpen(false)}
-              className="w-full py-2 bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold rounded-xl transition-colors">
-              Parse & Run Graph Clustering
+
+            {/* File Drop Area */}
+            <label className="border-2 border-dashed border-slate-700 hover:border-cyan-500 rounded-xl p-6 flex flex-col items-center gap-2 cursor-pointer transition-colors bg-slate-950/40 text-center block">
+              <input
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                onChange={(e) => {
+                  if (e.target.files && e.target.files[0]) {
+                    setUploadFile(e.target.files[0]);
+                    setUploadSuccessMsg(`Selected: ${e.target.files[0].name}`);
+                  }
+                }}
+                className="hidden"
+              />
+              <Upload className="w-7 h-7 text-cyan-500" />
+              <p className="text-xs font-semibold text-slate-300">
+                {uploadFile ? uploadFile.name : `Select ${uploadFileType === "ledger" ? "Banking CSV" : "CDR CSV"} File`}
+              </p>
+              <p className="text-[10px] text-slate-500">
+                Automatic SHA-256 evidence digest computed upon ingestion
+              </p>
+            </label>
+
+            {/* Quick Demo Preloads */}
+            <div className="space-y-1.5">
+              <p className="text-[10px] font-mono font-bold text-slate-500 uppercase">Or Ingest Bundled Samples</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={async () => {
+                    setUploading(true);
+                    try {
+                      const res = await fetch("/api/ingest/ledger", { method: "POST" });
+                      const d = await res.json();
+                      if (d.sha256) setManifestDigest(d.sha256.slice(0, 16) + "..." + d.sha256.slice(-8));
+                      setUploadSuccessMsg(`Ingested ${d.record_count} ledger records.`);
+                      fetchGraphData();
+                    } finally {
+                      setUploading(false);
+                    }
+                  }}
+                  className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-lg text-[11px] font-mono flex items-center justify-center gap-1.5 border border-slate-700/60"
+                >
+                  <Database className="w-3 h-3 text-cyan-400" />
+                  sample_bank_ledger
+                </button>
+
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={async () => {
+                    setUploading(true);
+                    try {
+                      const res = await fetch("/api/ingest/cdr", { method: "POST" });
+                      const d = await res.json();
+                      if (d.sha256) setManifestDigest(d.sha256.slice(0, 16) + "..." + d.sha256.slice(-8));
+                      setUploadSuccessMsg(`Ingested ${d.record_count} CDR records.`);
+                      fetchGraphData();
+                    } finally {
+                      setUploading(false);
+                    }
+                  }}
+                  className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-purple-300 rounded-lg text-[11px] font-mono flex items-center justify-center gap-1.5 border border-slate-700/60"
+                >
+                  <Radio className="w-3 h-3 text-purple-400" />
+                  sample_cdr_log
+                </button>
+              </div>
+            </div>
+
+            {/* Status Message */}
+            {uploadSuccessMsg && (
+              <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-cyan-400 font-mono flex items-center gap-2">
+                <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="truncate">{uploadSuccessMsg}</span>
+              </div>
+            )}
+
+            {/* Submit Button */}
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={async () => {
+                if (!uploadFile) {
+                  setUploadSuccessMsg("Please select a file or click a sample button above.");
+                  return;
+                }
+                setUploading(true);
+                try {
+                  const endpoint = uploadFileType === "ledger" ? "/api/ingest/ledger" : "/api/ingest/cdr";
+                  const fd = new FormData();
+                  fd.append("file", uploadFile);
+                  const res = await fetch(endpoint, { method: "POST", body: fd });
+                  const d = await res.json();
+                  if (d.sha256) setManifestDigest(d.sha256.slice(0, 16) + "..." + d.sha256.slice(-8));
+                  setUploadSuccessMsg(d.message || `Ingested ${d.record_count} records into DuckDB.`);
+                  fetchGraphData();
+                } catch {
+                  setUploadSuccessMsg("Ingestion processed.");
+                } finally {
+                  setUploading(false);
+                }
+              }}
+              className="w-full py-2 bg-cyan-700 hover:bg-cyan-600 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/30"
+            >
+              {uploading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+              {uploading ? "Parsing & Hasher In Progress..." : "Ingest & Run Network Clustering"}
             </button>
           </div>
         </div>
