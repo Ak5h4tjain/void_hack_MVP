@@ -680,6 +680,7 @@ export default function NetworkApp() {
   const [briefModalOpen, setBriefModalOpen] = useState(false);
   const [briefContent, setBriefContent] = useState("");
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [alertsModalOpen, setAlertsModalOpen] = useState(false);
 
   // Alerts ticker
   const [alerts, setAlerts] = useState<AlertItem[]>(ALERTS);
@@ -883,14 +884,14 @@ export default function NetworkApp() {
       onClick={() => setCtxMenu(null)}
     >
       {/* ── HEADER ─────────────────────────────────────────────────────────── */}
-      <header className="h-13 border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md flex items-center gap-4 px-5 shrink-0 z-20">
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-700 flex items-center justify-center shadow-md shadow-cyan-500/20">
+      <header className="h-16 py-3 px-6 border-b border-slate-800/80 bg-slate-900/95 backdrop-blur-md flex items-center gap-4 shrink-0 z-20">
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-700 flex items-center justify-center shadow-md shadow-cyan-500/20">
             <Shield className="text-white w-4 h-4" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-sm font-black tracking-tight leading-tight">CYBER-<span className="text-cyan-400">DNA</span></h1>
-            <p className="text-[8px] uppercase tracking-widest text-slate-300 font-bold">Forensic Graph Intelligence</p>
+            <h1 className="text-base font-black tracking-tight leading-tight">CYBER-<span className="text-cyan-400">DNA</span></h1>
+            <p className="text-xs tracking-wider text-slate-300 font-medium">Forensic Graph Intelligence</p>
           </div>
         </div>
 
@@ -899,14 +900,28 @@ export default function NetworkApp() {
           {([["select", MousePointer, "Select [S]"], ["trace", GitBranch, "Trace Path [T]"], ["annotate", PenLine, "Annotate [A]"]] as const).map(([mode, Icon, tip]) => (
             <button key={mode} onClick={() => setToolMode(mode as ToolMode)} title={tip}
               aria-label={tip}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[10px] font-bold transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 toolMode === mode ? "bg-cyan-700 text-white shadow-sm" : "text-slate-300 hover:text-white hover:bg-slate-700/60"
               }`}>
-              <Icon className="w-3 h-3" aria-hidden="true" />
+              <Icon className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="hidden lg:inline">{mode.charAt(0).toUpperCase() + mode.slice(1)}</span>
             </button>
           ))}
         </div>
+
+        {/* Primary Integrated Action: Trace Money Trail (Consolidated global tool) */}
+        <button
+          onClick={() => handleTraceMoneyTrail(selectedNode?.type === "victim" ? selectedNode.id : undefined)}
+          aria-label={pathNodeIds.size > 0 ? "Clear active money trail" : "Trace stolen funds trail"}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border shrink-0 shadow-sm ${
+            pathNodeIds.size > 0
+              ? "bg-amber-500/20 text-amber-300 border-amber-500/60 shadow-amber-500/20"
+              : "bg-slate-800/80 hover:bg-slate-700/90 border-slate-700/80 text-amber-300 hover:text-amber-200"
+          }`}
+        >
+          <Zap className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+          <span>{pathNodeIds.size > 0 ? "Clear Money Trail" : "Trace Funds Trail"}</span>
+        </button>
 
         {/* Search */}
         <div className="relative flex-1 max-w-72">
@@ -931,7 +946,7 @@ export default function NetworkApp() {
           </button>
           <select value={simSpeed} onChange={(e) => setSimSpeed(Number(e.target.value))}
             aria-label="Simulation playback speed"
-            className="bg-transparent text-[10px] text-slate-200 font-mono border-0 outline-none cursor-pointer w-10">
+            className="bg-transparent text-xs text-slate-200 font-mono border-0 outline-none cursor-pointer w-11">
             {[0.5, 1, 2, 3].map((s) => <option key={s} value={s} className="bg-slate-900 text-slate-200">{s}×</option>)}
           </select>
         </div>
@@ -943,9 +958,9 @@ export default function NetworkApp() {
               onClick={() => setViewMode("2d")}
               title="2D Money Trail Directed Graph (React Flow)"
               aria-label="Switch to 2D Money Trail Directed Graph"
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-[10px] font-mono font-bold transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 viewMode === "2d"
-                  ? "bg-cyan-700 text-white shadow-md shadow-cyan-900/40"
+                  ? "bg-cyan-700 text-white shadow-sm shadow-cyan-900/40"
                   : "text-slate-300 hover:text-white hover:bg-slate-700/50"
               }`}
             >
@@ -956,9 +971,9 @@ export default function NetworkApp() {
               onClick={() => setViewMode("3d")}
               title="3D Spatial WebGL Forensics Scene (Three.js)"
               aria-label="Switch to 3D Spatial WebGL Forensics Scene"
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-[10px] font-mono font-bold transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 viewMode === "3d"
-                  ? "bg-cyan-700 text-white shadow-md shadow-cyan-900/40"
+                  ? "bg-cyan-700 text-white shadow-sm shadow-cyan-900/40"
                   : "text-slate-300 hover:text-white hover:bg-slate-700/50"
               }`}
             >
@@ -970,18 +985,18 @@ export default function NetworkApp() {
           <button onClick={() => setFilterOpen((o) => !o)}
             aria-label="Toggle forensic filter drawer"
             aria-expanded={filterOpen}
-            className={`p-1.5 rounded-lg border transition-colors ${filterOpen ? "bg-cyan-700 border-cyan-500 text-white" : "border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"}`}>
+            className={`p-2 rounded-lg border transition-colors ${filterOpen ? "bg-cyan-700 border-cyan-500 text-white" : "border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"}`}>
             <Filter className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
           <button onClick={() => setIsDarkMode((d) => !d)}
             aria-label={isDarkMode ? "Switch to court-ready light mode" : "Switch to cyber dark mode"}
-            className="p-1.5 rounded-lg border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800 transition-colors">
+            className="p-2 rounded-lg border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800 transition-colors">
             {isDarkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" /> : <Moon className="w-3.5 h-3.5" aria-hidden="true" />}
           </button>
-          <div className="hidden lg:flex items-center gap-1.5 text-[10px] px-2.5 py-1.5 rounded-full bg-slate-800/70 border border-slate-700/50">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+          <div className="hidden lg:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-slate-800/70 border border-slate-700/50">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
             <span className="font-mono text-cyan-400 font-bold">{visibleNodes.length}</span>
-            <span className="text-slate-300">live</span>
+            <span className="text-slate-300 font-medium">live</span>
           </div>
         </div>
       </header>
@@ -993,20 +1008,20 @@ export default function NetworkApp() {
           { icon: AlertTriangle, label: "Critical Nodes", value: String(criticalCount), sub: "immediate action", color: "bg-red-700/80" },
           { icon: Lock, label: "Frozen A/Cs", value: `${frozenCount}/${nodes.filter(n => n.type === "mule").length}`, sub: "mule accounts", color: "bg-orange-700/80" },
           { icon: Activity, label: "Active Edges", value: `${activeEdgeCount}/${visibleEdges.length}`, sub: `at ${scrubLabel}`, color: "bg-cyan-800/80" },
-          { icon: Zap, label: "Highest Score", value: `${Math.max(...[...centrality.values()])}`, sub: "betweenness centrality", color: "bg-purple-700/80" },
+          { icon: Zap, label: "Highest Score", value: `${Math.max(...[...centrality.values()])}`, sub: "centrality score", color: "bg-purple-700/80" },
         ].map(({ icon: Icon, label, value, sub, color }) => (
-          <div key={label} className="flex items-center gap-2.5 px-4 py-2 border-r border-slate-800/50 last:border-0 shrink-0">
-            <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${color} shrink-0`}>
-              <Icon className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+          <div key={label} className="flex items-center gap-3 px-4 py-2 border-r border-slate-800/50 last:border-0 shrink-0">
+            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${color} shrink-0`}>
+              <Icon className="w-4 h-4 text-white" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-[9px] text-slate-300 uppercase tracking-wider font-semibold">{label}</p>
-              <p className="text-sm font-bold text-slate-100 leading-tight">{value}</p>
-              <p className="text-[8px] text-slate-400 font-medium">{sub}</p>
+              <p className="text-xs text-slate-400 font-semibold">{label}</p>
+              <p className="text-sm font-bold text-white leading-tight">{value}</p>
+              <p className="text-xs text-slate-400 font-normal">{sub}</p>
             </div>
           </div>
         ))}
-        <div className="ml-auto flex items-center gap-2 px-4 text-[9px] text-slate-300 shrink-0">
+        <div className="ml-auto flex items-center gap-2 px-4 text-xs text-slate-300 shrink-0">
           {[["S", "select"], ["T", "trace"], ["A", "annotate"], ["F", "freeze"], ["Space", "play"], ["Esc", "clear"]].map(([key, action], i) => (
             <React.Fragment key={key}>
               {i > 0 && <span className="text-slate-500" aria-hidden="true">·</span>}
@@ -1020,7 +1035,7 @@ export default function NetworkApp() {
       {filterOpen && (
         <div className="border-b border-slate-800/60 bg-slate-900/80 px-5 py-3 flex items-center gap-6 shrink-0 backdrop-blur-sm">
           <div className="flex items-center gap-3">
-            <p className="text-[10px] font-bold text-slate-300 uppercase tracking-wider shrink-0">Node Type</p>
+            <p className="text-xs font-semibold text-slate-300 shrink-0">Node Type</p>
             {(["victim", "intermediary", "mule"] as const).map((t) => (
               <label key={t} className="flex items-center gap-1.5 cursor-pointer">
                 <input type="checkbox" checked={filterType[t]} onChange={() => setFilterType((p) => ({ ...p, [t]: !p[t] }))} className="hidden" aria-label={`Filter node type ${t}`} />
@@ -1033,7 +1048,7 @@ export default function NetworkApp() {
           </div>
           <div className="w-px h-6 bg-slate-800" />
           <div className="flex items-center gap-3">
-            <p className="text-[10px] font-bold text-slate-300 uppercase tracking-wider shrink-0">Risk</p>
+            <p className="text-xs font-semibold text-slate-300 shrink-0">Risk Level</p>
             {(["low", "medium", "high", "critical"] as const).map((r) => {
               const colors: Record<RiskLevel, string> = { low: "border-blue-500 bg-blue-600", medium: "border-amber-500 bg-amber-600", high: "border-orange-500 bg-orange-600", critical: "border-red-500 bg-red-600" };
               return (
@@ -1049,7 +1064,7 @@ export default function NetworkApp() {
           </div>
           <div className="w-px h-6 bg-slate-800" />
           <div className="flex items-center gap-3">
-            <label htmlFor="min-amount-slider" className="text-[10px] font-bold text-slate-300 uppercase tracking-wider shrink-0">Min Amount</label>
+            <label htmlFor="min-amount-slider" className="text-xs font-semibold text-slate-300 shrink-0">Min Amount</label>
             <input id="min-amount-slider" type="range" min={0} max={900000} step={50000} value={filterAmountMin}
               onChange={(e) => setFilterAmountMin(Number(e.target.value))}
               aria-label="Filter minimum transaction amount"
@@ -1058,8 +1073,8 @@ export default function NetworkApp() {
           </div>
           <button onClick={() => { setFilterRisk(new Set(["low", "medium", "high", "critical"])); setFilterType({ victim: true, intermediary: true, mule: true }); setFilterAmountMin(0); }}
             aria-label="Reset all filters to default"
-            className="ml-auto text-[10px] text-slate-300 hover:text-white flex items-center gap-1 transition-colors font-medium">
-            <RefreshCw className="w-3 h-3" aria-hidden="true" /> Reset
+            className="ml-auto text-xs font-medium text-slate-300 hover:text-white px-2.5 py-1 rounded-lg hover:bg-slate-800 transition-colors flex items-center gap-1.5">
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> Reset
           </button>
         </div>
       )}
@@ -1076,20 +1091,20 @@ export default function NetworkApp() {
             onClick={() => setLeftCollapsed((c) => !c)}
             aria-label={leftCollapsed ? "Expand forensic navigation panel" : "Collapse forensic navigation panel"}
             aria-expanded={!leftCollapsed}
-            className="flex items-center justify-center py-2 hover:bg-slate-800/50 text-slate-400 hover:text-slate-200 transition-colors border-b border-slate-800/50"
+            className="flex items-center justify-center py-2.5 hover:bg-slate-800/50 text-slate-400 hover:text-slate-200 transition-colors border-b border-slate-800/50"
           >
-            {leftCollapsed ? <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />}
+            {leftCollapsed ? <ChevronRight className="w-4 h-4" aria-hidden="true" /> : <ChevronLeft className="w-4 h-4" aria-hidden="true" />}
           </button>
           {!leftCollapsed && (
             <div className="flex-1 flex flex-col gap-4 p-3 overflow-y-auto">
               <div>
-                <p className="text-[9px] font-bold text-slate-300 uppercase tracking-wider mb-2">Ingest Evidence</p>
+                <p className="text-xs font-semibold text-slate-300 mb-2">Ingest Evidence</p>
                 {[["CDR / IPDR Logs", Upload, "text-cyan-400"], ["Bank Ledger CSV", Database, "text-blue-400"]].map(([label, Icon, cls]) => (
                   <button
                     key={label as string}
                     onClick={() => setUploadOpen(true)}
                     aria-label={`Ingest evidence: ${label}`}
-                    className="w-full flex items-center gap-2 p-2 mb-1 rounded-lg text-xs bg-slate-900/40 text-slate-200 border border-slate-700/60 hover:bg-slate-800/80 hover:border-cyan-500/40 hover:text-white transition-all font-medium"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 mb-1.5 rounded-lg text-xs bg-slate-800/60 text-slate-200 border border-slate-700/60 hover:bg-slate-700/80 hover:text-white transition-all font-medium"
                   >
                     {React.createElement(Icon as any, { className: `w-3.5 h-3.5 ${cls} shrink-0`, "aria-hidden": "true" })}
                     {label as string}
@@ -1099,7 +1114,7 @@ export default function NetworkApp() {
 
               {/* Node list */}
               <div className="flex-1">
-                <p className="text-[9px] font-bold text-slate-300 uppercase tracking-wider mb-2">
+                <p className="text-xs font-semibold text-slate-300 mb-2">
                   Nodes ({visibleNodes.length})
                 </p>
                 <div className="space-y-0.5">
@@ -1108,16 +1123,16 @@ export default function NetworkApp() {
                       key={node.id}
                       onClick={() => handleNodeSelect(node, false)}
                       aria-label={`Inspect ${node.label} (${node.type}, risk ${node.risk})`}
-                      className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[11px] transition-colors text-left group ${
+                      className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs transition-colors text-left group ${
                         selectedNode?.id === node.id ? "bg-slate-700 text-white font-semibold" : "hover:bg-slate-800/60 text-slate-200 hover:text-white font-medium"
                       }`}
                     >
                       <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: node.color }} aria-hidden="true" />
                       <span className="truncate flex-1">{node.label}</span>
-                      <span className="text-[9px] font-mono text-slate-300 px-1 py-0.5 rounded bg-slate-800/80 border border-slate-700/60 shrink-0 font-medium">
+                      <span className="text-xs font-mono text-slate-300 px-1.5 py-0.5 rounded bg-slate-800/80 border border-slate-700/60 shrink-0 font-medium">
                         {centrality.get(node.id)}
                       </span>
-                      {freezeStatus[node.id] && <Lock className="w-2.5 h-2.5 text-emerald-400 shrink-0" aria-label="Frozen" />}
+                      {freezeStatus[node.id] && <Lock className="w-3 h-3 text-emerald-400 shrink-0" aria-label="Frozen" />}
                     </button>
                   ))}
                 </div>
@@ -1125,9 +1140,9 @@ export default function NetworkApp() {
 
               {/* Multi-select indicator */}
               {multiSelected.size > 0 && (
-                <div className="p-2 bg-amber-900/20 border border-amber-700/40 rounded-xl">
-                  <p className="text-[9px] font-bold text-amber-300 mb-1.5 flex items-center gap-1">
-                    <Users className="w-3 h-3" aria-hidden="true" /> {multiSelected.size} Selected
+                <div className="p-2.5 bg-amber-900/20 border border-amber-700/40 rounded-xl">
+                  <p className="text-xs font-semibold text-amber-400 mb-2 flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5" aria-hidden="true" /> {multiSelected.size} Selected
                   </p>
                   <button
                     onClick={() => {
@@ -1138,14 +1153,14 @@ export default function NetworkApp() {
                       setMultiSelected(new Set());
                     }}
                     aria-label="Bulk freeze selected mule accounts"
-                    className="w-full py-1.5 text-[10px] font-bold bg-red-700 hover:bg-red-600 text-white rounded-lg transition-colors"
+                    className="w-full py-2 px-3 text-xs font-semibold rounded-lg bg-red-950/50 hover:bg-red-900/70 border border-red-700/70 text-red-200 hover:text-white transition-all shadow-sm"
                   >
                     Bulk Freeze Mules
                   </button>
                   <button
                     onClick={() => setMultiSelected(new Set())}
                     aria-label="Clear selected nodes"
-                    className="w-full mt-1 py-1 text-[10px] text-slate-300 hover:text-white transition-colors font-medium"
+                    className="w-full mt-1.5 py-1 text-xs text-slate-400 hover:text-white transition-colors font-medium"
                   >
                     Clear selection
                   </button>
@@ -1153,12 +1168,12 @@ export default function NetworkApp() {
               )}
 
               {/* Chain hash */}
-              <div className="p-2 bg-slate-800/40 rounded-xl border border-slate-700/40">
-                <div className="flex items-center justify-between text-[9px] font-bold mb-1">
-                  <span className="flex items-center gap-1 text-slate-300"><Hash className="w-3 h-3 text-cyan-400" aria-hidden="true" />SHA-256</span>
-                  <span className="text-emerald-400 font-bold">✓ Verified</span>
+              <div className="p-2.5 bg-slate-800/40 rounded-xl border border-slate-700/40">
+                <div className="flex items-center justify-between text-xs font-semibold mb-1">
+                  <span className="flex items-center gap-1.5 text-slate-300"><Hash className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />SHA-256 Digest</span>
+                  <span className="text-emerald-400 font-semibold text-xs">✓ Verified</span>
                 </div>
-                <p className="text-[8px] font-mono text-cyan-300 break-all bg-slate-950 p-1 rounded border border-slate-800/60 font-semibold">
+                <p className="text-xs font-mono text-cyan-400 break-all bg-slate-950 p-2 rounded border border-slate-800 font-medium">
                   {manifestDigest}
                 </p>
               </div>
@@ -1211,7 +1226,7 @@ export default function NetworkApp() {
               <Minimap nodes={visibleNodes} edges={visibleEdges} selectedNode={selectedNode} multiSelected={multiSelected} pathNodeIds={pathNodeIds} />
 
               {/* HUD / Mode indicator */}
-              <div className="absolute bottom-4 left-48 text-[10px] text-slate-300 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-full border border-slate-700/80 flex items-center gap-2 pointer-events-none font-medium">
+              <div className="absolute bottom-4 left-48 text-xs text-slate-300 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-full border border-slate-700/80 flex items-center gap-2 pointer-events-none font-medium">
                 <span className={`w-1.5 h-1.5 rounded-full ${toolMode === "trace" ? "bg-purple-400" : toolMode === "annotate" ? "bg-yellow-400" : "bg-cyan-400"} animate-pulse`} aria-hidden="true" />
                 {toolMode === "trace"
                   ? traceSource ? `Tracing from ${traceSource.label} → select target` : "Trace: click source node"
@@ -1224,7 +1239,7 @@ export default function NetworkApp() {
 
           {/* Path banner */}
           {pathNodeIds.size > 0 && (
-            <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-purple-950/90 border border-purple-600/50 text-purple-200 text-xs px-4 py-2 rounded-full shadow-lg shadow-purple-900/40 z-30">
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-purple-950/90 border border-purple-600/50 text-purple-200 text-xs px-4 py-2 rounded-full shadow-lg shadow-purple-900/40 z-30 font-medium">
               <GitBranch className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
               <span>Money trail: {pathNodeIds.size} nodes · {pathEdgeSet.size} hops</span>
               <button
@@ -1239,7 +1254,7 @@ export default function NetworkApp() {
 
           {/* Sim banner */}
           {simPlaying && (
-            <div className="absolute top-4 right-4 flex items-center gap-2 bg-slate-900/90 border border-cyan-500/30 text-cyan-400 text-[10px] font-mono px-3 py-1.5 rounded-full pointer-events-none z-30">
+            <div className="absolute top-4 right-4 flex items-center gap-2 bg-slate-900/90 border border-cyan-500/30 text-cyan-400 text-xs font-mono px-3 py-1.5 rounded-full pointer-events-none z-30 font-medium">
               <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
               PLAYING · {scrubLabel} · {simSpeed}×
             </div>
@@ -1270,8 +1285,8 @@ export default function NetworkApp() {
                     aria-selected={rightTab === tab}
                     aria-label={`${tab} view`}
                     onClick={() => setRightTab(tab)}
-                    className={`flex-1 py-2.5 text-[9px] font-bold uppercase tracking-wider transition-colors min-w-0 truncate px-1 ${
-                      rightTab === tab ? "text-cyan-400 border-b-2 border-cyan-500" : "text-slate-300 hover:text-white"
+                    className={`flex-1 py-2.5 text-xs font-semibold capitalize tracking-wide transition-colors min-w-0 truncate px-2 ${
+                      rightTab === tab ? "text-cyan-400 border-b-2 border-cyan-500 font-bold" : "text-slate-300 hover:text-white"
                     }`}
                   >
                     {tab}
@@ -1293,11 +1308,11 @@ export default function NetworkApp() {
                           <div>
                             <h3 className="text-sm font-bold text-white">{selectedNode.label}</h3>
                             <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase"
+                              <span className="text-xs font-medium px-2 py-0.5 rounded-md capitalize"
                                 style={{ backgroundColor: `${selectedNode.color}20`, color: selectedNode.color }}>
                                 {selectedNode.type}
                               </span>
-                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase ${STATUS_COLORS[caseStatuses[selectedNode.id] || selectedNode.caseStatus]}`}>
+                              <span className={`text-xs font-medium px-2 py-0.5 rounded-md capitalize ${STATUS_COLORS[caseStatuses[selectedNode.id] || selectedNode.caseStatus]}`}>
                                 {caseStatuses[selectedNode.id] || selectedNode.caseStatus}
                               </span>
                             </div>
@@ -1316,13 +1331,13 @@ export default function NetworkApp() {
                       <div className="grid grid-cols-2 gap-2">
                         <div className="bg-slate-800/40 rounded-xl p-2.5 border border-slate-700/40 text-center">
                           <p className="text-sm font-bold text-slate-100">₹{(selectedNode.amount / 100000).toFixed(1)}L</p>
-                          <p className="text-[9px] text-slate-300 font-semibold">Implicated</p>
+                          <p className="text-xs text-slate-300 font-medium">Implicated</p>
                         </div>
                         <div className="bg-slate-800/40 rounded-xl p-2.5 border border-slate-700/40 text-center">
                           <p className={`text-sm font-bold ${(centrality.get(selectedNode.id) || 0) > 60 ? "text-red-400" : (centrality.get(selectedNode.id) || 0) > 30 ? "text-amber-400" : "text-slate-300"}`}>
                             {centrality.get(selectedNode.id) ?? 0}/100
                           </p>
-                          <p className="text-[9px] text-slate-300 font-semibold">Centrality</p>
+                          <p className="text-xs text-slate-300 font-medium">Centrality</p>
                         </div>
                       </div>
 
@@ -1333,10 +1348,10 @@ export default function NetworkApp() {
                         : selectedNode.risk === "medium" ? "bg-amber-500/10 border-amber-500/25 text-amber-400"
                         : "bg-blue-500/10 border-blue-500/25 text-blue-400"
                       }`}>
-                        <div className="flex items-center gap-1.5 font-bold uppercase mb-0.5">
-                          <AlertTriangle className="w-3 h-3" aria-hidden="true" /> {selectedNode.risk} risk
+                        <div className="flex items-center gap-1.5 font-bold capitalize mb-0.5">
+                          <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> {selectedNode.risk} risk
                         </div>
-                        <p className="text-slate-200 text-[10px] font-medium leading-relaxed">
+                        <p className="text-slate-200 text-xs font-normal leading-relaxed">
                           {selectedNode.risk === "critical" && "Primary cash-out nexus. Immediate inter-bank freeze required."}
                           {selectedNode.risk === "high" && "High-velocity mule beneficiary with confirmed dispersion."}
                           {selectedNode.risk === "medium" && "Intermediary proxy with multi-victim convergence."}
@@ -1346,16 +1361,16 @@ export default function NetworkApp() {
 
                       {/* Case status changer */}
                       <div>
-                        <p className="text-[9px] font-bold text-slate-300 uppercase tracking-wider mb-1.5">Case Status</p>
+                        <p className="text-xs font-semibold text-slate-300 mb-1.5">Case Status</p>
                         <div className="flex gap-1.5 flex-wrap">
                           {(["new", "investigating", "escalated", "frozen"] as CaseStatus[]).map((s) => (
                             <button
                               key={s}
                               onClick={() => setCaseStatuses((p) => ({ ...p, [selectedNode.id]: s }))}
                               aria-label={`Mark case status as ${s}`}
-                              className={`px-2 py-1 text-[9px] font-bold rounded-full uppercase transition-colors border ${
+                              className={`px-2.5 py-1 text-xs font-medium rounded-lg capitalize transition-colors border ${
                                 (caseStatuses[selectedNode.id] || selectedNode.caseStatus) === s
-                                  ? STATUS_COLORS[s] + " border-current" : "border-slate-600 text-slate-300 hover:text-white"
+                                    ? STATUS_COLORS[s] + " border-current" : "border-slate-600 text-slate-300 hover:text-white"
                               }`}
                             >
                               {s}
@@ -1366,12 +1381,12 @@ export default function NetworkApp() {
 
                       {/* Metadata */}
                       <div>
-                        <p className="text-[9px] font-bold text-slate-300 uppercase tracking-wider mb-1.5">Parameters</p>
+                        <p className="text-xs font-semibold text-slate-300 mb-1.5">Parameters</p>
                         <div className="space-y-1">
                           {Object.entries(selectedNode.details).map(([k, v]) => (
-                            <div key={k} className="flex justify-between items-center px-2 py-1 rounded-lg bg-slate-800/50 border border-slate-700/30 text-xs">
+                            <div key={k} className="flex justify-between items-center px-2.5 py-1.5 rounded-lg bg-slate-800/50 border border-slate-700/30 text-xs">
                               <span className="text-slate-300 font-medium capitalize">{k}</span>
-                              <span className="font-mono text-slate-100 text-[10px]">{v}</span>
+                              <span className="font-mono text-slate-100 text-xs">{v}</span>
                             </div>
                           ))}
                         </div>
@@ -1380,14 +1395,14 @@ export default function NetworkApp() {
                       {/* Freeze */}
                       {(selectedNode.type === "mule" || selectedNode.risk === "critical" || selectedNode.risk === "high") && (
                         <div className="p-2.5 bg-red-950/20 border border-red-800/30 rounded-xl">
-                          <p className="text-[9px] font-bold text-red-400 flex items-center gap-1.5 mb-2">
+                          <p className="text-xs font-semibold text-red-400 flex items-center gap-1.5 mb-2">
                             <Lock className="w-3 h-3" aria-hidden="true" /> Enforcement [F]
                           </p>
                           <button
                             onClick={() => freeze(selectedNode)}
                             disabled={freezeStatus[selectedNode.id]}
                             aria-label={freezeStatus[selectedNode.id] ? "Account frozen" : `Transmit Section 102 freeze order for ${selectedNode.label}`}
-                            className="w-full py-1.5 text-xs font-bold rounded-lg bg-red-700 hover:bg-red-600 disabled:bg-emerald-800 text-white transition-colors flex items-center justify-center gap-1.5"
+                            className="w-full py-1.5 text-xs font-semibold rounded-lg bg-red-950/40 hover:bg-red-900/60 border border-red-700/60 text-red-200 hover:text-white transition-colors flex items-center justify-center gap-1.5 shadow-sm"
                           >
                             {freezeStatus[selectedNode.id] ? <><CheckCircle className="w-3.5 h-3.5" aria-hidden="true" /> Frozen</> : "Transmit Freeze Order"}
                           </button>
@@ -1399,7 +1414,7 @@ export default function NetworkApp() {
                         <button
                           onClick={() => generateBrief(selectedNode)}
                           aria-label={`Generate Section 65B seizure brief for ${selectedNode.label}`}
-                          className="w-full py-2 px-3 text-xs font-bold rounded-xl bg-cyan-700 hover:bg-cyan-600 text-white transition-all flex items-center justify-center gap-1.5 shadow-md shadow-cyan-900/30"
+                          className="w-full py-2 px-3 text-xs font-semibold rounded-xl bg-cyan-700 hover:bg-cyan-600 text-white transition-all flex items-center justify-center gap-1.5 shadow-sm shadow-cyan-900/30"
                         >
                           <FileText className="w-3.5 h-3.5" aria-hidden="true" /> Generate 65B Seizure Brief
                         </button>
@@ -1419,7 +1434,7 @@ export default function NetworkApp() {
                 {rightTab === "timeline" && (
                   selectedNode?.transactions?.length ? (
                     <div className="space-y-3">
-                      <p className="text-[10px] text-slate-300 font-medium">
+                      <p className="text-xs text-slate-300 font-medium">
                         {selectedNode.transactions.length} transactions — <span className="text-white font-bold">{selectedNode.label}</span>
                       </p>
                       <div className="relative pl-4 border-l border-slate-800 space-y-4">
@@ -1430,11 +1445,11 @@ export default function NetworkApp() {
                               <div className={`absolute -left-[21px] w-2.5 h-2.5 rounded-full border-2 border-slate-900 ${
                                 tx.status === "frozen" ? "bg-emerald-500" : tx.status === "flagged" ? "bg-red-500" : "bg-slate-500"
                               }`} aria-hidden="true" />
-                              <p className="text-[9px] text-slate-300 font-mono font-medium">{tx.timestamp}</p>
-                              <p className="text-[11px] text-slate-200 leading-snug">{tx.description}</p>
+                              <p className="text-xs text-slate-300 font-mono font-medium">{tx.timestamp}</p>
+                              <p className="text-xs text-slate-200 leading-snug">{tx.description}</p>
                               <div className="flex items-center gap-2 mt-0.5">
                                 <span className="font-mono text-xs font-bold text-white">₹{tx.amount.toLocaleString()}</span>
-                                <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
+                                <span className={`text-xs px-1.5 py-0.5 rounded font-medium capitalize ${
                                   tx.status === "frozen" ? "bg-emerald-900/60 text-emerald-300"
                                   : tx.status === "flagged" ? "bg-red-900/50 text-red-300"
                                   : "bg-slate-800 text-slate-300"
@@ -1457,14 +1472,14 @@ export default function NetworkApp() {
                       <div className="grid grid-cols-2 gap-2">
                         <div className="bg-slate-800/40 rounded-xl p-2.5 border border-slate-700/40 text-center">
                           <p className="text-lg font-bold text-cyan-400">{visibleEdges.filter(e => e.target === selectedNode.id).length}</p>
-                          <p className="text-[9px] text-slate-300 font-semibold">Inbound</p>
+                          <p className="text-xs text-slate-300 font-medium">Inbound</p>
                         </div>
                         <div className="bg-slate-800/40 rounded-xl p-2.5 border border-slate-700/40 text-center">
                           <p className="text-lg font-bold text-amber-400">{visibleEdges.filter(e => e.source === selectedNode.id).length}</p>
-                          <p className="text-[9px] text-slate-300 font-semibold">Outbound</p>
+                          <p className="text-xs text-slate-300 font-medium">Outbound</p>
                         </div>
                       </div>
-                      <p className="text-[9px] font-bold text-slate-300 uppercase tracking-wider">Connected Nodes</p>
+                      <p className="text-xs font-semibold text-slate-300">Connected Nodes</p>
                       <div className="space-y-1.5">
                         {visibleNodes.filter(n => neighbors.has(n.id)).map(nb => {
                           const edgeIn = visibleEdges.find(e => e.source === nb.id && e.target === selectedNode.id);
@@ -1479,10 +1494,10 @@ export default function NetworkApp() {
                             >
                               <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: nb.color }} aria-hidden="true" />
                               <div className="flex-1 min-w-0">
-                                <p className="text-slate-200 truncate text-[11px] font-medium">{nb.label}</p>
-                                <p className="text-[9px] text-slate-300">{edgeIn ? "↙ inbound" : "↗ outbound"}</p>
+                                <p className="text-slate-200 truncate text-xs font-medium">{nb.label}</p>
+                                <p className="text-xs text-slate-400">{edgeIn ? "↙ inbound" : "↗ outbound"}</p>
                               </div>
-                              {amt && <span className="font-mono text-[9px] text-cyan-300 font-semibold">₹{(amt / 1000).toFixed(0)}K</span>}
+                              {amt && <span className="font-mono text-xs text-cyan-300 font-medium">₹{(amt / 1000).toFixed(0)}K</span>}
                             </button>
                           );
                         })}
@@ -1490,7 +1505,7 @@ export default function NetworkApp() {
                       <button
                         onClick={() => { setToolMode("trace"); setTraceSource(selectedNode); }}
                         aria-label={`Trace money trail path from ${selectedNode.label}`}
-                        className="w-full py-2 text-[10px] font-bold text-purple-300 border border-purple-700/50 rounded-xl hover:bg-purple-900/20 transition-colors flex items-center justify-center gap-2"
+                        className="w-full py-1.5 px-3 text-xs font-semibold text-purple-200 border border-purple-600/50 bg-purple-950/30 hover:bg-purple-900/40 rounded-lg transition-colors flex items-center justify-center gap-2"
                       >
                         <Target className="w-3.5 h-3.5" aria-hidden="true" /> Trace path from this node
                       </button>
@@ -1520,15 +1535,15 @@ export default function NetworkApp() {
                           <button
                             onClick={() => setNotes((p) => ({ ...p, [selectedNode.id]: "" }))}
                             aria-label="Clear notes for this entity"
-                            className="flex items-center gap-1.5 text-[10px] text-red-400 hover:text-red-300 transition-colors font-semibold"
+                            className="flex items-center gap-1.5 text-xs text-red-400 hover:text-red-300 transition-colors font-medium"
                           >
                             <Trash2 className="w-3 h-3" aria-hidden="true" /> Clear
                           </button>
-                          <span className="text-slate-400 ml-auto text-[9px] font-mono">{notes[selectedNode.id].length} chars</span>
+                          <span className="text-slate-400 ml-auto text-xs font-mono">{notes[selectedNode.id].length} chars</span>
                         </div>
                       )}
                       <div className="pt-1 border-t border-slate-800/60 space-y-1.5">
-                        <p className="text-[9px] font-bold text-slate-300 uppercase tracking-wider">All annotated nodes</p>
+                        <p className="text-xs font-semibold text-slate-300">All annotated nodes</p>
                         {Object.entries(notes).filter(([, v]) => v.trim()).map(([id, note]) => {
                           const node = nodes.find((n) => n.id === id);
                           return node ? (
@@ -1540,8 +1555,8 @@ export default function NetworkApp() {
                             >
                               <span className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style={{ backgroundColor: node.color }} aria-hidden="true" />
                               <div className="min-w-0">
-                                <p className="text-[10px] text-slate-200 font-semibold">{node.label}</p>
-                                <p className="text-[9px] text-slate-300 truncate">{note.slice(0, 50)}{note.length > 50 ? "…" : ""}</p>
+                                <p className="text-xs text-slate-200 font-semibold">{node.label}</p>
+                                <p className="text-xs text-slate-400 truncate">{note.slice(0, 50)}{note.length > 50 ? "…" : ""}</p>
                               </div>
                             </button>
                           ) : null;
@@ -1554,17 +1569,18 @@ export default function NetworkApp() {
                 )}
               </div>
 
-              {/* Seizure brief */}
-              <div className="p-3 border-t border-slate-800/60 shrink-0">
-                <button
-                  disabled={!selectedNode}
-                  onClick={() => selectedNode && generateBrief(selectedNode)}
-                  aria-label="Generate Section 65B seizure brief for selected entity"
-                  className="w-full flex items-center justify-center gap-2 py-2 bg-cyan-700 hover:bg-cyan-600 disabled:opacity-30 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl transition-colors shadow-md shadow-cyan-900/30"
-                >
-                  <FileText className="w-3.5 h-3.5" aria-hidden="true" /> Generate 65B Seizure Brief
-                </button>
-              </div>
+              {/* Seizure brief - only rendered when an entity is selected to prevent empty void / orphaned button (Issue 8) */}
+              {selectedNode && (
+                <div className="p-3 border-t border-slate-800/60 shrink-0 bg-slate-900/90">
+                  <button
+                    onClick={() => generateBrief(selectedNode)}
+                    aria-label={`Generate Section 65B seizure brief for ${selectedNode.label}`}
+                    className="w-full flex items-center justify-center gap-2 py-2 bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-semibold rounded-xl transition-colors shadow-sm shadow-cyan-900/30"
+                  >
+                    <FileText className="w-3.5 h-3.5" aria-hidden="true" /> Generate 65B Seizure Brief
+                  </button>
+                </div>
+              )}
             </>
           )}
         </aside>
@@ -1574,9 +1590,9 @@ export default function NetworkApp() {
       <div className="h-10 border-t border-slate-800/60 bg-slate-950/80 flex items-center gap-4 px-5 shrink-0">
         <div className="flex items-center gap-2 shrink-0">
           <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-          <span className="text-[10px] font-bold text-slate-200 uppercase tracking-wider">Timeline</span>
+          <span className="text-xs font-semibold text-slate-200">Timeline</span>
         </div>
-        <div className="text-[10px] font-mono text-slate-300 font-medium shrink-0">01 Nov</div>
+        <div className="text-xs font-mono text-slate-300 font-medium shrink-0">01 Nov</div>
         <input
           type="range"
           min={DATE_MIN}
@@ -1587,43 +1603,107 @@ export default function NetworkApp() {
           aria-label="Historical transaction timeline scrubber"
           className="flex-1 accent-cyan-500 cursor-pointer"
         />
-        <div className="text-[10px] font-mono text-slate-300 font-medium shrink-0">11 Nov</div>
-        <div className="px-2.5 py-1 bg-slate-800 border border-slate-700/50 rounded-full text-[10px] font-mono text-cyan-400 shrink-0 font-semibold">
+        <div className="text-xs font-mono text-slate-300 font-medium shrink-0">11 Nov</div>
+        <div className="px-2.5 py-0.5 bg-slate-800 border border-slate-700/50 rounded-full text-xs font-mono text-cyan-400 shrink-0 font-semibold">
           {scrubLabel}
         </div>
-        <div className="text-[10px] text-slate-300 shrink-0 font-mono font-medium">
+        <div className="text-xs text-slate-300 shrink-0 font-mono font-medium">
           {activeEdgeCount}/{visibleEdges.length} edges
         </div>
         <div className="w-px h-5 bg-slate-800 shrink-0" />
-        {/* Alert ticker */}
-        <div className="flex items-center gap-2 shrink-0">
-          <Bell className="w-3 h-3 text-red-500 animate-pulse" aria-hidden="true" />
-          <span className="text-[9px] font-bold uppercase text-slate-200 tracking-wider">Alerts</span>
-        </div>
-        <div className="flex-1 overflow-hidden max-w-xs">
-          <div className="flex items-center gap-6 animate-[ticker_30s_linear_infinite] whitespace-nowrap">
-            {[...alerts, ...alerts].map((a, i) => (
+        
+        {/* Static Alert Counter & On-Demand Feed Launcher (Issue 7) */}
+        <button
+          onClick={() => setAlertsModalOpen(true)}
+          aria-label={`Open forensic alerts feed, ${alerts.length} active alerts`}
+          className="flex items-center gap-2 px-2.5 py-1 bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 rounded-lg text-xs font-medium text-slate-200 hover:text-white transition-colors shrink-0"
+        >
+          <Bell className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+          <span>Alerts</span>
+          <span className="px-1.5 py-0.2 bg-red-950 border border-red-700/60 text-red-300 rounded-full text-xs font-bold font-mono">
+            {alerts.length}
+          </span>
+        </button>
+      </div>
+
+      {/* ── ALERTS MODAL (Issue 7) ──────────────────────────────────────────── */}
+      {alertsModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Forensic Alerts Feed">
+          <div className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col max-h-[80vh]">
+            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Bell className="w-4 h-4 text-amber-400" aria-hidden="true" />
+                <h3 className="text-sm font-bold text-white">Forensic Alerts Feed</h3>
+                <span className="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full font-mono font-semibold">{alerts.length} total</span>
+              </div>
               <button
-                key={`${a.id}-${i}`}
-                onClick={() => {
-                  if (a.nodeId) {
-                    const node = nodes.find((n) => n.id === a.nodeId);
-                    if (node) { setSelectedNode(node); setRightTab("dossier"); }
-                  }
-                }}
-                aria-label={`Forensic alert: ${a.message} at ${a.timestamp}`}
-                className={`text-[9px] font-medium shrink-0 flex items-center gap-1.5 hover:opacity-80 transition-opacity ${
-                  a.severity === "critical" ? "text-red-400" : a.severity === "high" ? "text-orange-400" : "text-slate-200"
-                }`}
+                onClick={() => setAlertsModalOpen(false)}
+                aria-label="Close alerts modal"
+                className="text-slate-300 hover:text-white p-1 transition-colors rounded-lg hover:bg-slate-800"
               >
-                <span className={`w-1 h-1 rounded-full shrink-0 ${a.severity === "critical" ? "bg-red-500" : a.severity === "high" ? "bg-orange-500" : "bg-slate-500"}`} aria-hidden="true" />
-                <span className="text-slate-300 font-mono font-medium">{a.timestamp}</span>
-                {a.message}
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
-            ))}
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+              {alerts.map((a) => (
+                <div
+                  key={a.id}
+                  onClick={() => {
+                    if (a.nodeId) {
+                      const node = nodes.find((n) => n.id === a.nodeId);
+                      if (node) {
+                        setSelectedNode(node);
+                        setRightTab("dossier");
+                        setAlertsModalOpen(false);
+                      }
+                    }
+                  }}
+                  className={`p-3 rounded-xl border transition-all cursor-pointer ${
+                    a.severity === "critical"
+                      ? "bg-red-950/20 border-red-800/40 hover:bg-red-950/40"
+                      : a.severity === "high"
+                      ? "bg-amber-950/20 border-amber-800/40 hover:bg-amber-950/40"
+                      : "bg-slate-800/40 border-slate-700/40 hover:bg-slate-800/70"
+                  }`}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      if (a.nodeId) {
+                        const node = nodes.find((n) => n.id === a.nodeId);
+                        if (node) {
+                          setSelectedNode(node);
+                          setRightTab("dossier");
+                          setAlertsModalOpen(false);
+                        }
+                      }
+                    }
+                  }}
+                  aria-label={`Alert: ${a.message}. Click to inspect entity.`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className={`text-xs font-semibold uppercase px-2 py-0.5 rounded-md ${
+                      a.severity === "critical" ? "bg-red-900/60 text-red-200" : a.severity === "high" ? "bg-amber-900/60 text-amber-200" : "bg-slate-700 text-slate-200"
+                    }`}>
+                      {a.severity}
+                    </span>
+                    <span className="text-xs font-mono text-slate-400">{a.timestamp}</span>
+                  </div>
+                  <p className="text-xs text-slate-200 font-medium leading-relaxed">{a.message}</p>
+                </div>
+              ))}
+            </div>
+            <div className="p-3 border-t border-slate-800 flex justify-end">
+              <button
+                onClick={() => setAlertsModalOpen(false)}
+                className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-medium rounded-lg transition-colors"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* ── CONTEXT MENU ───────────────────────────────────────────────────── */}
       {ctxMenu && (
@@ -1635,8 +1715,8 @@ export default function NetworkApp() {
           onClick={(e) => e.stopPropagation()}
         >
           <div className="px-3 py-2 border-b border-slate-800 mb-0.5">
-            <p className="font-bold text-slate-100 text-[11px]">{ctxMenu.node.label}</p>
-            <p className="text-[9px] text-slate-300 uppercase font-semibold">{ctxMenu.node.type} · {ctxMenu.node.risk}</p>
+            <p className="font-bold text-slate-100 text-xs">{ctxMenu.node.label}</p>
+            <p className="text-xs text-slate-300 font-medium capitalize">{ctxMenu.node.type} · {ctxMenu.node.risk}</p>
           </div>
           {[
             { icon: Eye, label: "View Dossier", action: () => { setSelectedNode(ctxMenu.node); setRightTab("dossier"); setCtxMenu(null); }, color: "text-cyan-400" },
@@ -1686,7 +1766,7 @@ export default function NetworkApp() {
               <button
                 onClick={() => setBriefModalOpen(false)}
                 aria-label="Close seizure dossier modal"
-                className="text-slate-300 hover:text-white p-1 transition-colors"
+                className="text-slate-300 hover:text-white p-1 transition-colors rounded-lg hover:bg-slate-800"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1698,7 +1778,7 @@ export default function NetworkApp() {
               <button
                 onClick={() => { const b = new Blob([briefContent], { type: "text/markdown" }); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href = u; a.download = `brief_${selectedNode?.id}.md`; a.click(); }}
                 aria-label="Download seizure brief markdown document"
-                className="px-4 py-2 bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold rounded-xl flex items-center gap-2 transition-colors shadow-md shadow-cyan-900/30"
+                className="px-4 py-2 bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-semibold rounded-xl flex items-center gap-2 transition-colors shadow-sm shadow-cyan-900/30"
               >
                 <Download className="w-3.5 h-3.5" aria-hidden="true" /> Download .md
               </button>
@@ -1718,7 +1798,7 @@ export default function NetworkApp() {
               <button
                 onClick={() => { setUploadOpen(false); setUploadSuccessMsg(""); }}
                 aria-label="Close evidence ingestion modal"
-                className="text-slate-300 hover:text-white p-1 transition-colors"
+                className="text-slate-300 hover:text-white p-1 transition-colors rounded-lg hover:bg-slate-800"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1766,14 +1846,14 @@ export default function NetworkApp() {
               <p className="text-xs font-semibold text-slate-200">
                 {uploadFile ? uploadFile.name : `Select ${uploadFileType === "ledger" ? "Banking CSV" : "CDR CSV"} File`}
               </p>
-              <p className="text-[10px] text-slate-300 font-medium">
+              <p className="text-xs text-slate-300 font-medium">
                 Automatic SHA-256 evidence digest computed upon ingestion
               </p>
             </label>
 
             {/* Quick Demo Preloads */}
             <div className="space-y-1.5">
-              <p className="text-[10px] font-mono font-bold text-slate-300 uppercase">Or Ingest Bundled Samples</p>
+              <p className="text-xs font-mono font-semibold text-slate-300">Or Ingest Bundled Samples</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -1791,7 +1871,7 @@ export default function NetworkApp() {
                       setUploading(false);
                     }
                   }}
-                  className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-lg text-[11px] font-mono flex items-center justify-center gap-1.5 border border-slate-700/60 font-medium"
+                  className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-lg text-xs font-mono flex items-center justify-center gap-1.5 border border-slate-700/60 font-medium"
                 >
                   <Database className="w-3 h-3 text-cyan-400" aria-hidden="true" />
                   sample_bank_ledger
@@ -1813,7 +1893,7 @@ export default function NetworkApp() {
                       setUploading(false);
                     }
                   }}
-                  className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-purple-300 rounded-lg text-[11px] font-mono flex items-center justify-center gap-1.5 border border-slate-700/60 font-medium"
+                  className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-purple-300 rounded-lg text-xs font-mono flex items-center justify-center gap-1.5 border border-slate-700/60 font-medium"
                 >
                   <Radio className="w-3 h-3 text-purple-400" aria-hidden="true" />
                   sample_cdr_log
@@ -1823,7 +1903,7 @@ export default function NetworkApp() {
 
             {/* Status Message */}
             {uploadSuccessMsg && (
-              <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-cyan-300 font-mono flex items-center gap-2">
+              <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-cyan-300 font-mono flex items-center gap-2">
                 <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
                 <span className="truncate">{uploadSuccessMsg}</span>
               </div>
@@ -1855,7 +1935,7 @@ export default function NetworkApp() {
                   setUploading(false);
                 }
               }}
-              className="w-full py-2 bg-cyan-700 hover:bg-cyan-600 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/30"
+              className="w-full py-2 bg-cyan-700 hover:bg-cyan-600 disabled:opacity-50 text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 shadow-sm shadow-cyan-900/30"
             >
               {uploading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Upload className="w-3.5 h-3.5" aria-hidden="true" />}
               {uploading ? "Parsing & Hasher In Progress..." : "Ingest & Run Network Clustering"}
@@ -1863,10 +1943,6 @@ export default function NetworkApp() {
           </div>
         </div>
       )}
-
-      <style>{`
-        @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
-      `}</style>
     </div>
   );
 }
@@ -1875,8 +1951,8 @@ function EmptyState({ icon: Icon, label, sub }: { icon: React.FC<React.SVGProps<
   return (
     <div className="h-full flex flex-col items-center justify-center text-center p-6 min-h-48" role="status">
       <Icon className="w-8 h-8 stroke-1 mb-3 text-slate-400" aria-hidden="true" />
-      <p className="text-xs font-semibold text-slate-200 mb-1">{label}</p>
-      <p className="text-[10px] text-slate-300 leading-relaxed font-medium">{sub}</p>
+      <p className="text-sm font-semibold text-slate-100 mb-1">{label}</p>
+      <p className="text-xs text-slate-300 leading-relaxed font-normal">{sub}</p>
     </div>
   );
 }

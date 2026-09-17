@@ -60,24 +60,24 @@ function VictimNode({ data }: { data: ForensicNodeData }) {
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <div className="flex items-center gap-1.5">
           <div className="w-2.5 h-2.5 rounded-full bg-blue-400 animate-pulse" aria-hidden="true" />
-          <span className="text-[10px] font-mono tracking-wider font-bold text-blue-300 uppercase">
+          <span className="text-xs font-mono font-semibold text-blue-400">
             Victim Origin
           </span>
         </div>
-        <span className="text-[10px] font-mono bg-blue-950 text-blue-200 border border-blue-700 px-1.5 py-0.5 rounded font-bold">
+        <span className="text-xs font-mono bg-blue-950 text-blue-300 border border-blue-700 px-1.5 py-0.5 rounded font-bold">
           {data.details?.id || data.id}
         </span>
       </div>
 
       <div className="text-sm font-bold text-white mb-1">{data.label}</div>
 
-      <div className="text-[11px] text-slate-300 mb-2 truncate max-w-[200px]">
+      <div className="text-xs text-slate-300 mb-2 truncate max-w-[200px]">
         {data.details?.complaint || "Fraud Complaint Reported"}
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-800 pt-1.5 mt-1 text-[11px]">
+      <div className="flex items-center justify-between border-t border-slate-800 pt-1.5 mt-1 text-xs">
         <span className="text-slate-300 font-medium">Reported Loss</span>
-        <span className="font-mono font-bold text-blue-300">
+        <span className="font-mono font-bold text-blue-400">
           ₹{(data.amount || 0).toLocaleString("en-IN")}
         </span>
       </div>
@@ -117,36 +117,36 @@ function IntermediaryNode({ data }: { data: ForensicNodeData }) {
 
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <div className="flex items-center gap-1.5">
-          <Zap className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
-          <span className="text-[10px] font-mono tracking-wider font-bold text-amber-300 uppercase">
+          <Zap className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+          <span className="text-xs font-mono font-semibold text-amber-400">
             Layering Conduit
           </span>
         </div>
         {isInCycle && (
-          <span className="text-[9px] font-mono bg-red-950 text-red-200 border border-red-700 px-1 py-0.5 rounded font-bold animate-pulse">
-            CYCLE RING
+          <span className="text-[10px] font-mono bg-red-950 text-red-300 border border-red-700 px-1.5 py-0.5 rounded font-bold animate-pulse">
+            Cycle Ring
           </span>
         )}
       </div>
 
       <div className="text-sm font-bold text-white mb-1">{data.label}</div>
 
-      <div className="grid grid-cols-2 gap-1.5 text-[10px] border-t border-slate-800 pt-1.5 mb-1.5 font-mono">
+      <div className="grid grid-cols-2 gap-1.5 text-xs border-t border-slate-800 pt-1.5 mb-1.5 font-mono">
         <div>
-          <span className="text-slate-300 font-medium">Flow Ratio: </span>
-          <span className="text-amber-200 font-bold">
+          <span className="text-slate-300 font-medium">Flow: </span>
+          <span className="text-amber-400 font-bold">
             {((data.flowConservation || 0) * 100).toFixed(0)}%
           </span>
         </div>
         <div>
-          <span className="text-slate-300 font-medium">Risk Score: </span>
-          <span className="text-amber-300 font-bold">{data.riskScore || 50}/100</span>
+          <span className="text-slate-300 font-medium">Risk: </span>
+          <span className="text-amber-400 font-bold">{data.riskScore || 50}/100</span>
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-800">
+      <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-800">
         <span className="text-slate-300 font-medium">Aggregated Flow</span>
-        <span className="font-mono font-bold text-amber-300">
+        <span className="font-mono font-bold text-amber-400">
           ₹{(data.amount || 0).toLocaleString("en-IN")}
         </span>
       </div>
@@ -187,23 +187,23 @@ function MuleNode({ data }: { data: ForensicNodeData }) {
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <div className="flex items-center gap-1.5">
           {isFrozen ? (
-            <Lock className="w-3.5 h-3.5 text-cyan-300" aria-hidden="true" />
+            <Lock className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
           ) : (
-            <AlertTriangle className="w-3.5 h-3.5 text-red-300" aria-hidden="true" />
+            <AlertTriangle className="w-3.5 h-3.5 text-red-400" aria-hidden="true" />
           )}
           <span
-            className={`text-[10px] font-mono tracking-wider font-bold uppercase ${
-              isFrozen ? "text-cyan-300" : "text-red-300"
+            className={`text-xs font-mono font-semibold ${
+              isFrozen ? "text-cyan-400" : "text-red-400"
             }`}
           >
             {isFrozen ? "Debit Frozen (Sec 102)" : "Mule Outlet"}
           </span>
         </div>
         <span
-          className={`text-[9px] font-mono px-1.5 py-0.5 rounded font-bold uppercase ${
+          className={`text-xs font-mono px-1.5 py-0.5 rounded font-bold capitalize ${
             isFrozen
-              ? "bg-cyan-950 text-cyan-200 border border-cyan-700"
-              : "bg-red-950 text-red-200 border border-red-700 animate-pulse"
+              ? "bg-cyan-950 text-cyan-300 border border-cyan-700"
+              : "bg-red-950 text-red-300 border border-red-700 animate-pulse"
           }`}
         >
           {data.risk}
@@ -212,13 +212,13 @@ function MuleNode({ data }: { data: ForensicNodeData }) {
 
       <div className="text-sm font-bold text-white mb-1">{data.label}</div>
 
-      <div className="text-[11px] text-slate-300 mb-2 truncate">
+      <div className="text-xs text-slate-300 mb-2 truncate">
         {data.details?.holder || data.details?.bank || "Target Mule Account"}
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-800 pt-1.5 mt-1 text-[11px]">
+      <div className="flex items-center justify-between border-t border-slate-800 pt-1.5 mt-1 text-xs">
         <span className="text-slate-300 font-medium">Dispersal Amount</span>
-        <span className="font-mono font-bold text-red-300">
+        <span className="font-mono font-bold text-red-400">
           ₹{(data.amount || 0).toLocaleString("en-IN")}
         </span>
       </div>
@@ -230,17 +230,17 @@ function MuleNode({ data }: { data: ForensicNodeData }) {
             data.onFreeze?.(data.id);
           }}
           aria-label={`Dispatch Section 102 CrPC debit freeze order for ${data.label}`}
-          className="mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 text-[10px] font-bold tracking-wider font-mono rounded bg-red-700 hover:bg-red-600 text-white shadow-md shadow-red-950/50 transition-colors"
+          className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 px-3 text-xs font-semibold rounded-lg bg-red-950/40 hover:bg-red-900/60 border border-red-600/70 text-red-200 hover:text-white transition-all shadow-sm"
         >
-          <Lock className="w-3 h-3" aria-hidden="true" />
-          FREEZE (SEC 102 CrPC)
+          <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+          Freeze (Sec 102 CrPC)
         </button>
       )}
 
       {isFrozen && (
-        <div className="mt-2.5 w-full flex items-center justify-center gap-1 py-1.5 text-[10px] font-mono font-bold rounded bg-cyan-950/80 border border-cyan-700 text-cyan-200">
-          <CheckCircle className="w-3 h-3 text-cyan-300" aria-hidden="true" />
-          ENFORCEMENT ACTIVE
+        <div className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 px-3 text-xs font-medium rounded-lg bg-cyan-950/40 border border-cyan-600/50 text-cyan-300">
+          <CheckCircle className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
+          Enforcement Active
         </div>
       )}
     </div>
@@ -452,28 +452,12 @@ export default function ReactFlowGraph({
 
   return (
     <div className="w-full h-full relative bg-slate-950">
-      {/* Floating Toolbar inside graph */}
-      <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-slate-900/90 backdrop-blur-md border border-slate-800 p-1.5 rounded-lg shadow-xl">
-        <button
-          onClick={() => onTraceMoneyTrail(selectedNode?.type === "victim" ? selectedNode.id : undefined)}
-          aria-label={isTracing ? "Clear active money trail" : "Trace stolen funds trail"}
-          className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-bold rounded transition-all ${
-            isTracing
-              ? "bg-amber-500 text-slate-950 shadow-md shadow-amber-500/30"
-              : "bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700"
-          }`}
-        >
-          <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-          {isTracing ? "Clear Money Trail" : "Trace Stolen Funds Trail"}
-        </button>
-
-        {muleRings.length > 0 && (
-          <div className="flex items-center gap-1 px-2 py-1 text-[11px] font-mono text-red-300 bg-red-950/80 border border-red-800 rounded font-bold">
-            <AlertTriangle className="w-3.5 h-3.5 text-red-400 animate-pulse" aria-hidden="true" />
-            <span>{muleRings.length} Cyclical Ring(s) Detected</span>
-          </div>
-        )}
-      </div>
+      {muleRings.length > 0 && (
+        <div className="absolute top-4 left-4 z-20 flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono text-red-300 bg-red-950/90 border border-red-800/80 rounded-lg font-semibold shadow-lg backdrop-blur-md">
+          <AlertTriangle className="w-3.5 h-3.5 text-red-400 animate-pulse" aria-hidden="true" />
+          <span>{muleRings.length} Cyclical Ring(s) Detected</span>
+        </div>
+      )}
 
       <ReactFlow
         nodes={flowNodes}
